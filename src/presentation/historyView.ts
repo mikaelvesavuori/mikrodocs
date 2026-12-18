@@ -1,5 +1,5 @@
 import { MarkdownService, type MikroDocumentSnapshot } from "../index.js";
-import { formatDate, formatSignedNumber } from "./formatters.js";
+import { escapeText, formatDate, formatSignedNumber } from "./formatters.js";
 import { createEmptyState, createReviewLine } from "./viewHelpers.js";
 
 interface RenderHistoryOptions {
@@ -31,7 +31,7 @@ export function renderHistoryList({
           row.className = "history-row";
           setHtml(
             row,
-            `<div><span>${formatDate(snapshot.createdAt)}</span><small>${snapshot.reason} · ${MarkdownService.getStats(snapshot.markdown).words} words</small></div><div class="document-actions"><button class="button" type="button" data-history-action="preview">Preview</button><button class="button" type="button" data-history-action="restore">Restore</button></div>`,
+            `<div><span>${formatDate(snapshot.createdAt)}</span><small>${escapeText(String(snapshot.reason))} · ${MarkdownService.getStats(snapshot.markdown).words} words</small></div><div class="document-actions"><button class="button" type="button" data-history-action="preview">Preview</button><button class="button" type="button" data-history-action="restore">Restore</button></div>`,
           );
           row
             .querySelector<HTMLButtonElement>('[data-history-action="preview"]')

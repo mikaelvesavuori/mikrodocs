@@ -1,6 +1,6 @@
 {
   "name": "mikrodocs",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "MikroDocs is a minimalist, local-first writing app for Markdown documents.",
   "type": "module",
   "license": "MIT",
@@ -27,9 +27,9 @@
   "homepage": "https://github.com/mikaelvesavuori/mikrodocs#readme",
   "scripts": {
     "start": "npm run build && npx http-server dist -a ${HOST:-127.0.0.1} -p ${PORT:-8000} -c-1",
-    "docs": "npm run docs:install && npm --prefix docs run dev",
-    "docs:build": "npm run docs:install && npm --prefix docs run build",
-    "docs:preview": "npm run docs:install && npm --prefix docs run preview",
+    "docs": "npm --workspace docs run dev",
+    "docs:build": "npm --workspace docs run build",
+    "docs:preview": "npm --workspace docs run preview",
     "clean": "rm -rf dist coverage",
     "assets": "node ../scripts/generate-product-icons.mjs --product mikrodocs",
     "build": "tsx esbuild.config.mts",
@@ -46,21 +46,20 @@
     "scan": "mkdir -p security && grype sbom:security/sbom.spdx.json -o json > security/grype-report.json",
     "licenses": "mkdir -p security && grant check security/sbom.spdx.json --config .grant.yaml > security/grant-report.txt || { cat security/grant-report.txt; exit 1; }",
     "precommit": "npm run lint && npm run typecheck && npm run test",
-    "prepare": "husky",
-    "docs:install": "npm --prefix docs ci"
+    "prepare": "husky"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.15",
     "@types/node": "25",
-    "@vitest/coverage-v8": "4",
-    "esbuild": "latest",
+    "@vitest/coverage-v8": "^5.1.2",
+    "esbuild": "^0.28.2",
     "fake-indexeddb": "6",
     "html-minifier-terser": "7",
+    "husky": "9.1.7",
     "lightningcss": "1",
     "tsx": "4",
     "typescript": "6",
-    "vitest": "4",
-    "husky": "9.1.7"
+    "vitest": "^5.1.2"
   },
   "workspaces": [
     "docs"

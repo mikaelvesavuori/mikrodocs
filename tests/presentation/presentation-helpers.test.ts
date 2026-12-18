@@ -155,6 +155,9 @@ describe("presentation helpers", () => {
     expect(
       repairDocumentLinkTargets("See [[Old Title]] and [x](Old Title)", "Old Title", "New"),
     ).toBe("See [[New]] and [x](New)");
+    expect(repairDocumentLinkTargets("See [[Old $& Title]]", "Old $& Title", "$1 $' $&")).toBe(
+      "See [[$1 $' $&]]",
+    );
     expect(isLikelyUrl("https://example.com")).toBe(true);
     expect(isLikelyUrl("not a url")).toBe(false);
   });
@@ -221,6 +224,34 @@ describe("presentation helpers", () => {
     expect(parseBackupRecords(JSON.stringify([record]))).toEqual([record]);
     expect(() => parseBackupRecords("[]")).toThrow("Backup file does not contain any documents");
     expect(() => parseBackupRecords(JSON.stringify([{ title: "Nope" }]))).toThrow(
+      "Backup document 1 is missing required fields",
+    );
+  });
+
+  it("rejects backups with malicious or malformed snapshots", () => {
+    const record = MikroDocument.create({
+      title: "Backup",
+      markdown: "# Backup",
+    }).toRecord();
+    const poisoned = {
+      ...record,
+      snapshots: [
+        {
+          id: "snap_1",
+          documentId: record.id,
+          markdown: "# Backup",
+          createdAt: new Date().toISOString(),
+          reason: '<img src=x onerror="alert(1)">',
+        },
+      ],
+    };
+
+    expect(() => parseBackupRecords(JSON.stringify([poisoned]))).toThrow(
+      "Backup document 1 is missing required fields",
+    );
+
+    const nonStringTag = { ...record, tags: ["ok", 42] };
+    expect(() => parseBackupRecords(JSON.stringify([nonStringTag]))).toThrow(
       "Backup document 1 is missing required fields",
     );
   });

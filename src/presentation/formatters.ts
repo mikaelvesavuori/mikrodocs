@@ -23,12 +23,17 @@ export function highlightSearchResult(text: string, matchStart: number, matchEnd
 }
 
 export function formatDate(value: string) {
+  const timestamp = new Date(value);
+  if (Number.isNaN(timestamp.getTime())) {
+    return "Unknown date";
+  }
+
   return new Intl.DateTimeFormat(undefined, {
     month: "short",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(value));
+  }).format(timestamp);
 }
 
 export function getLibrarySnippet(documentRecord: MikroDocumentRecord, query: string) {

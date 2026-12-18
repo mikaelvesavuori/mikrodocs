@@ -11,6 +11,6 @@ export function repairDocumentLinkTargets(
 ) {
   const escapedTitle = escapeRegExp(previousTitle);
   return markdown
-    .replaceAll(new RegExp(`\\[\\[${escapedTitle}\\]\\]`, "g"), `[[${nextTitle}]]`)
-    .replaceAll(new RegExp(`\\]\\(${escapedTitle}\\)`, "g"), `](${nextTitle})`);
+    .replaceAll(new RegExp(`\\[\\[${escapedTitle}\\]\\]`, "g"), () => `[[${nextTitle}]]`)
+    .replaceAll(new RegExp(`\\]\\(${escapedTitle}\\)`, "g"), () => `](${nextTitle})`);
 }

@@ -341,3 +341,59 @@ Paragraph ${index + 1} with **bold**, _italic_, [link](https://example.com/${ind
     expect(parsed.html).toContain("Section 350");
   });
 });
+
+describe("MarkdownService URL sanitization", () => {
+  it("neutralizes javascript: and data: URLs in inline links", () => {
+    expect(MarkdownService.renderHtml("[x](javascript:alert(1))")).toContain('href="#"');
+    expect(MarkdownService.renderHtml("[x](javascript:alert(1))")).not.toContain("javascript:");
+    expect(MarkdownService.renderHtml("[x](JaVaScRiPt:alert(1))")).toContain('href="#"');
+    expect(MarkdownService.renderHtml("[x](&#106;avascript:alert(1))")).not.toContain(
+      "javascript:",
+    );
+    expect(MarkdownService.renderHtml("[x](data:text/html,<script>alert(1)</script>)")).toContain(
+      'href="#"',
+    );
+    expect(MarkdownService.renderHtml("[x](vbscript:msgbox(1))")).toContain('href="#"');
+  });
+
+  it("neutralizes dangerous URLs in reference-style links", () => {
+    const html = MarkdownService.renderHtml("[x][ref]\n\n[ref]: javascript:alert(1)");
+    expect(html).toContain('href="#"');
+    expect(html).not.toContain("javascript:");
+  });
+
+  it("keeps safe URLs in links", () => {
+    expect(MarkdownService.renderHtml("[x](https://example.com)")).toContain(
+      'href="https://example.com"',
+    );
+    expect(MarkdownService.renderHtml("[x](#anchor)")).toContain('href="#anchor"');
+    expect(MarkdownService.renderHtml("[x](notes/page.md)")).toContain('href="notes/page.md"');
+  });
+
+  it("rejects dangerous raw HTML attributes that bypass naive checks", () => {
+    expect(MarkdownService.renderHtml('<a href="&#106;avascript:alert(1)">x</a>')).not.toContain(
+      "<a href=",
+    );
+    expect(MarkdownService.renderHtml('<a href="java\tscript:alert(1)">x</a>')).not.toContain(
+      "<a href=",
+    );
+    expect(MarkdownService.renderHtml('<a on&#99;lick="alert(1)">x</a>')).not.toContain("onclick");
+    expect(
+      MarkdownService.renderHtml('<a href="data:text/html;base64,PHN2Zz4=">x</a>'),
+    ).not.toContain("<a href=");
+  });
+
+  it("drops images with unsafe sources but keeps safe ones", () => {
+    expect(MarkdownService.renderHtml("![x](javascript:alert(1))")).not.toContain("<img");
+    expect(MarkdownService.renderHtml("![x](data:text/html;base64,PHM+)")).not.toContain("<img");
+    expect(MarkdownService.renderHtml("![x](https://example.com/x.png)")).toContain("<img");
+    expect(MarkdownService.renderHtml("![x](data:image/png;base64,AAAA)")).toContain("<img");
+  });
+
+  it("leaves scheme-limited autolinks unchanged and does not linkify others", () => {
+    expect(MarkdownService.renderHtml("<https://example.com>")).toContain(
+      'href="https://example.com"',
+    );
+    expect(MarkdownService.renderHtml("<javascript:alert(1)>")).not.toContain("<a ");
+  });
+});

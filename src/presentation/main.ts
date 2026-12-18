@@ -31,6 +31,7 @@ import {
 import { buildCommands, type Command } from "./commands.js";
 import { createDialogController, isTypingInField } from "./dialogs.js";
 import { isLikelyUrl, repairDocumentLinkTargets } from "./documentLinks.js";
+import { sanitizeLinkUrl } from "../shared/url.js";
 import {
   focusEditorAt,
   getActiveLineIndex,
@@ -224,10 +225,14 @@ function handlePrettyEditorClick(event: MouseEvent) {
   event.stopPropagation();
   const kind = link.dataset.linkKind ?? "external";
   const href = link.getAttribute("href") ?? "";
-  const targetValue =
-    kind === "document" && href.startsWith("#document:")
-      ? decodeURIComponent(href.replace(/^#document:/, ""))
-      : href;
+  let targetValue = href;
+  if (kind === "document" && href.startsWith("#document:")) {
+    try {
+      targetValue = decodeURIComponent(href.replace(/^#document:/, ""));
+    } catch {
+      targetValue = href.replace(/^#document:/, "");
+    }
+  }
   void followDocumentLink(targetValue, kind);
 }
 
@@ -581,7 +586,13 @@ async function followDocumentLink(target: string, kind: string) {
   }
 
   if (kind === "external") {
-    window.open(target, "_blank", "noopener,noreferrer");
+    const safeTarget = sanitizeLinkUrl(target);
+    if (!safeTarget) {
+      showToast("Blocked unsafe link");
+      return;
+    }
+
+    window.open(safeTarget, "_blank", "noopener,noreferrer");
     return;
   }
 

@@ -29,10 +29,28 @@ function isMikroDocumentRecord(record: unknown): record is MikroDocumentRecord {
     typeof value.title === "string" &&
     typeof value.markdown === "string" &&
     Array.isArray(value.tags) &&
+    value.tags.every((tag) => typeof tag === "string") &&
     typeof value.createdAt === "string" &&
     typeof value.updatedAt === "string" &&
     (typeof value.lastSavedAt === "string" || value.lastSavedAt === null) &&
     typeof value.version === "number" &&
-    Array.isArray(value.snapshots)
+    Number.isFinite(value.version) &&
+    Array.isArray(value.snapshots) &&
+    value.snapshots.every(isMikroDocumentSnapshot)
+  );
+}
+
+function isMikroDocumentSnapshot(snapshot: unknown): boolean {
+  if (!snapshot || typeof snapshot !== "object") {
+    return false;
+  }
+
+  const value = snapshot as Record<string, unknown>;
+  return (
+    typeof value.id === "string" &&
+    typeof value.documentId === "string" &&
+    typeof value.markdown === "string" &&
+    typeof value.createdAt === "string" &&
+    (value.reason === "manual" || value.reason === "autosave")
   );
 }

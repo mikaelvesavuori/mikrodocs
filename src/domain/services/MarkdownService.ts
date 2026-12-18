@@ -5,6 +5,7 @@ import type {
   LinkInfo,
   ParsedDocument,
 } from "../../interfaces/Document.js";
+import { normalizeUrl, sanitizeImageUrl, sanitizeLinkUrl } from "../../shared/url.js";
 
 const markdownEscapePattern = /[&<>"']/g;
 const markdownEscapeMap: Record<string, string> = {
@@ -951,7 +952,9 @@ export class MarkdownService {
       return false;
     }
 
-    if (/(\son[a-z]+\s*=|javascript:|data:text\/html|<\s*script)/i.test(tag)) {
+    // Check the value the browser will actually see: entities decoded, control characters stripped.
+    const normalizedTag = normalizeUrl(tag);
+    if (/(\son[a-z]+\s*=|javascript:|vbscript:|data:|file:|<\s*script)/i.test(normalizedTag)) {
       return false;
     }
 
@@ -1034,7 +1037,12 @@ export class MarkdownService {
       .replaceAll(/\[([^\]]+)]\(([^)]+)\)/g, (_match, label: string, rawTarget: string) => {
         const { target, title } = MarkdownService.parseInlineLinkTarget(rawTarget);
         const titleAttribute = title ? ` title="${MarkdownService.escapeAttribute(title)}"` : "";
-        return `<a href="${MarkdownService.escapeAttribute(target)}" data-link-kind="${MarkdownService.getLinkKind(target)}"${titleAttribute}>${label}</a>`;
+        const safeTarget = sanitizeLinkUrl(target);
+        if (!safeTarget) {
+          return `<a href="#" data-link-kind="internal"${titleAttribute}>${label}</a>`;
+        }
+
+        return `<a href="${MarkdownService.escapeAttribute(safeTarget)}" data-link-kind="${MarkdownService.getLinkKind(safeTarget)}"${titleAttribute}>${label}</a>`;
       })
       .replaceAll(/\[([^\]]+)]\s*\[([^\]]*)]/g, (match, label: string, id: string) => {
         const reference = linkReferences.get((id || label).toLowerCase());
@@ -1045,7 +1053,12 @@ export class MarkdownService {
         const titleAttribute = reference.title
           ? ` title="${MarkdownService.escapeAttribute(reference.title)}"`
           : "";
-        return `<a href="${MarkdownService.escapeAttribute(reference.target)}" data-link-kind="${MarkdownService.getLinkKind(reference.target)}"${titleAttribute}>${label}</a>`;
+        const safeTarget = sanitizeLinkUrl(reference.target);
+        if (!safeTarget) {
+          return `<a href="#" data-link-kind="internal"${titleAttribute}>${label}</a>`;
+        }
+
+        return `<a href="${MarkdownService.escapeAttribute(safeTarget)}" data-link-kind="${MarkdownService.getLinkKind(safeTarget)}"${titleAttribute}>${label}</a>`;
       })
       .replaceAll(
         /MDTOKENAUTO(\d+)TOKENMD/g,
@@ -1189,8 +1202,13 @@ export class MarkdownService {
     caption = "",
     layout = "contained",
   ) {
+    const safeSource = sanitizeImageUrl(source);
+    if (!safeSource) {
+      return "";
+    }
+
     return `<figure class="md-figure md-figure-${layout}">
-      <img src="${MarkdownService.escapeAttribute(source)}" alt="${MarkdownService.escapeAttribute(alt)}" />
+      <img src="${MarkdownService.escapeAttribute(safeSource)}" alt="${MarkdownService.escapeAttribute(alt)}" loading="lazy" />
       ${caption ? `<figcaption>${MarkdownService.renderInline(caption)}</figcaption>` : ""}
     </figure>`;
   }
@@ -1303,11 +1321,16 @@ export class MarkdownService {
   }
 
   private static getLinkKind(target: string): LinkInfo["kind"] {
-    if (target.startsWith("#")) {
+    const normalized = normalizeUrl(target);
+    if (normalized.startsWith("#")) {
       return "internal";
     }
 
-    if (/^https?:\/\//.test(target) || target.startsWith("mailto:")) {
+    if (sanitizeLinkUrl(normalized) === null) {
+      return "internal";
+    }
+
+    if (/^(https?|ftp):\/\//i.test(normalized) || /^(mailto|tel):/i.test(normalized)) {
       return "external";
     }
 
