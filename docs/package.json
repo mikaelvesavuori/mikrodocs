@@ -30,6 +30,6 @@
   "dependencies": {
     "@astrojs/starlight": "^0.43.3",
     "astro": "^7.5.2",
-    "typescript": "6"
+    "typescript": "7"
   }
 }
